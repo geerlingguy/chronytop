@@ -32,6 +32,7 @@ type Stats struct {
 	Server       []float64
 	Clients      []Client // top offenders, sorted
 	ClientsTotal int
+	ClientsEvery time.Duration
 	ClientsErr   error
 	ClientsAt    time.Time
 	Net          []float64

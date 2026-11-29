@@ -164,7 +164,7 @@ func offenderLines(st *Stats, w, maxRows, minPackets int) []line {
 		})
 	}
 	return append(lines, line{{fmt.Sprintf("%d clients with ≥%d packets, every %s",
-		st.ClientsTotal, minPackets, clientsInterval), dim}})
+		st.ClientsTotal, minPackets, fmtDur(max(st.ClientsEvery, clientsInterval).Seconds())), dim}})
 }
 
 func sourcesLines(st *Stats, w int) []line {
