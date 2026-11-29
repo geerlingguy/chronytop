@@ -44,7 +44,7 @@ sudo chronytop
 | Option | Default | Description |
 | --- | --- | --- |
 | `-i` | `1s` | Sample interval (500ms to 10s) |
-| `-p` | `100` | Minimum packets for a client to be listed in offenders |
+| `-p` | `1000` | Minimum packets since chronyd started for a client to be listed in offenders |
 | `-socket` | `/var/run/chrony/chronyd.sock` | chronyd's Unix command socket (if chronyd's is elsewhere, e.g. under `/opt` with Entware) |
 | `-host` | | Monitor chronyd over UDP instead: host, `host:port` or `[IPv6]:port` (default port 323) |
 | `-version` | | Print the version and exit |
@@ -79,7 +79,7 @@ Most of chronytop's CPU use, and chronyd's while it runs, goes to fetching the o
 
 On very busy servers, you can cut the cost further:
 
-- **Raise `-p`** (e.g. `-p 1000`): chronyd filters by packet count itself, so fewer clients are listed and fetched.
+- **Raise `-p`** (e.g. `-p 10000`): chronyd filters by packet count itself, so fewer clients are listed and fetched. The count is cumulative since chronyd started, so a regular client polling every 64 seconds passes 1000 in under a day.
 - **Hide the offenders panel** (press `3`): chronytop doesn't fetch the list while the panel is hidden, and remembers that next time.
 
 ## Running without root

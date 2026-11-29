@@ -52,7 +52,7 @@ type App struct {
 
 func main() {
 	interval := flag.Duration("i", time.Second, "sample interval (500ms to 10s)")
-	minPackets := flag.Int("p", 100, "minimum packets for a client to be listed in offenders")
+	minPackets := flag.Int("p", 1000, "minimum packets (since chronyd started) for a client to be listed in offenders")
 	socketPath := flag.String("socket", defaultSocket, "absolute path to chronyd's Unix command socket")
 	udpHost := flag.String("host", "", "monitor chronyd over UDP: hostname, IP, or host:port (default port 323)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
