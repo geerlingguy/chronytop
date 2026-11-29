@@ -59,7 +59,7 @@ sudo chronytop
 
 Visible panels and the sample interval are saved when you quit, to `~/.config/chronytop/chronytop.conf` (`/root/.config/...` when run with `sudo`), and restored on the next run. `-i` overrides the saved interval.
 
-The offenders list is refreshed every 10 seconds in the background. chronyd filters clients by `-p` itself, so the list stays cheap to fetch on busy public servers with hundreds of thousands of clients.
+The offenders list is refreshed in the background, every 10 seconds or less often on busy servers (see [Performance](#performance)).
 
 ### Remote monitoring
 
@@ -72,6 +72,15 @@ opencommands activity manual rtcdata smoothing sourcename sources sourcestats tr
 ```
 
 `opencommands` (chrony 4.7+) replaces the defaults, so the list repeats them before adding `serverstats` and `clients`. The net and system panels aren't shown for remote hosts.
+
+## Performance
+
+Most of chronytop's CPU use, and chronyd's while it runs, goes to fetching the offenders list: chronyd returns 8 clients per reply, so a list of 100,000 clients takes about 12,500 round trips. chronytop spaces fetches so they take at most 1/20 of the time (every 10 seconds, or longer if a fetch takes more than half a second), and the footer shows the current interval.
+
+On very busy servers, you can cut the cost further:
+
+- **Raise `-p`** (e.g. `-p 1000`): chronyd filters by packet count itself, so fewer clients are listed and fetched.
+- **Hide the offenders panel** (press `3`): chronytop doesn't fetch the list while the panel is hidden, and remembers that next time.
 
 ## Running without root
 

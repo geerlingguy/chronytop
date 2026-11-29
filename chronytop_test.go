@@ -194,3 +194,12 @@ func TestTopOffenders(t *testing.T) {
 		}
 	}
 }
+
+func TestClientsEvery(t *testing.T) {
+	for took, want := range map[time.Duration]time.Duration{
+		50 * time.Millisecond: clientsInterval, time.Second: 20 * time.Second, 3 * time.Second: time.Minute} {
+		if got := clientsEvery(took); got != want {
+			t.Errorf("clientsEvery(%v) = %v, want %v", took, got, want)
+		}
+	}
+}

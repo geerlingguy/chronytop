@@ -17,7 +17,7 @@ import (
 var version = "dev"
 
 const (
-	clientsInterval = 10 * time.Second
+	clientsInterval = 10 * time.Second // minimum; see clientsEvery
 	minInterval     = 500 * time.Millisecond
 	maxInterval     = 10 * time.Second
 )
@@ -146,7 +146,13 @@ func (a *App) settings() Settings {
 type clientsResult struct {
 	clients []Client
 	total   int
+	took    time.Duration
 	err     error
+}
+
+// clientsEvery spaces client fetches so they take at most 1/20 of the time.
+func clientsEvery(took time.Duration) time.Duration {
+	return max(clientsInterval, (20 * took).Round(time.Second))
 }
 
 func (a *App) run() {
@@ -181,13 +187,15 @@ func (a *App) run() {
 				workers.Add(1)
 				go func() {
 					defer workers.Done()
+					start := time.Now()
 					c, err := clientSession.clients(ctx, minPackets)
-					results <- clientsResult{topOffenders(c), len(c), err}
+					results <- clientsResult{topOffenders(c), len(c), time.Since(start), err}
 				}()
 			}
 			timer.Reset(a.interval)
 		case r := <-results:
-			fetching, nextClients = false, time.Now().Add(clientsInterval)
+			a.stats.ClientsEvery = clientsEvery(r.took)
+			fetching, nextClients = false, time.Now().Add(a.stats.ClientsEvery)
 			a.stats.Clients, a.stats.ClientsTotal, a.stats.ClientsErr, a.stats.ClientsAt = r.clients, r.total, r.err, time.Now()
 		case k, ok := <-keys:
 			if !ok || a.handleKey(k) {
