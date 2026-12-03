@@ -264,9 +264,25 @@ func netLines(st *Stats, _ int) []line {
 		kv("Interface", st.Iface, cyan),
 		kv("RX", fmt.Sprintf("%9s  %6s pkt/s", fmtSI(r[0]*8, "bps"), fmtSI(r[1], "")), green),
 		kv("TX", fmt.Sprintf("%9s  %6s pkt/s", fmtSI(r[2]*8, "bps"), fmtSI(r[3], "")), cyan),
+		kv("UDP in", udpSplit(st.UDPRate), plain),
 		kv("RX since boot", fmtBytes(st.Net[0]), plain),
 		kv("TX since boot", fmtBytes(st.Net[2]), plain),
 	}
+}
+
+// udpSplit formats UDP datagrams in per second by IP version, with the IPv6 share.
+func udpSplit(r []float64) string {
+	if len(r) != 2 || r[0] < 0 {
+		return "-"
+	}
+	if r[1] < 0 {
+		return fmt.Sprintf("IPv4 %s/s  IPv6 -", fmtSI(r[0], ""))
+	}
+	pct := 0.0
+	if r[0]+r[1] > 0 {
+		pct = r[1] / (r[0] + r[1]) * 100
+	}
+	return fmt.Sprintf("IPv4 %s/s  IPv6 %s/s (%.0f%%)", fmtSI(r[0], ""), fmtSI(r[1], ""), pct)
 }
 
 func systemLines(st *Stats, _ int) []line {

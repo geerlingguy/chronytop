@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -37,6 +38,7 @@ type Stats struct {
 	ClientsAt    time.Time
 	Net          []float64
 	NetRate      []float64
+	UDPRate      []float64 // IPv4 and IPv6 datagrams in per second; -1 if unknown
 	CPU          float64
 	ChronydCPU   float64
 	OwnCPU       float64
@@ -50,7 +52,7 @@ type Stats struct {
 
 type snapshot struct {
 	at                   time.Time
-	server, net          []float64
+	server, net, udp     []float64
 	cpuBusy, cpuTotal    float64
 	chronydSecs, ownSecs float64
 	chronydFound         bool
@@ -63,7 +65,7 @@ func (s *Stats) Sample(ctx context.Context, session *chronySession) {
 	snap := &snapshot{at: now, server: s.Server}
 	if !isRemote(session.network, session.address) {
 		s.Net = netCounters(s.Iface)
-		snap.net = s.Net
+		snap.net, snap.udp = s.Net, udpIn()
 		snap.cpuBusy, snap.cpuTotal = cpuTicks()
 		if s.chronydPID == "" {
 			s.chronydPID = findPID("chronyd")
@@ -84,6 +86,15 @@ func (s *Stats) Sample(ctx context.Context, session *chronySession) {
 			s.NetRate = make([]float64, 4)
 			for i := range s.Net {
 				s.NetRate[i] = (s.Net[i] - p.net[i]) / dt
+			}
+		}
+		if len(snap.udp) == 2 && len(p.udp) == 2 {
+			s.UDPRate = make([]float64, 2)
+			for i := range snap.udp {
+				s.UDPRate[i] = -1
+				if snap.udp[i] >= 0 && p.udp[i] >= 0 {
+					s.UDPRate[i] = (snap.udp[i] - p.udp[i]) / dt
+				}
 			}
 		}
 		if snap.cpuTotal > p.cpuTotal {
@@ -161,6 +172,28 @@ func netCounters(iface string) []float64 {
 		}
 	}
 	return nil
+}
+
+// udpIn returns UDP datagrams received over IPv4 and IPv6, all ports and
+// interfaces, or -1 for a family whose counter isn't available.
+func udpIn() []float64 {
+	in := []float64{-1, -1}
+	lines := strings.Split(readFile("/proc/net/snmp"), "\n")
+	for i := 0; i+1 < len(lines); i++ {
+		head, vals := strings.Fields(lines[i]), strings.Fields(lines[i+1])
+		if len(head) > 1 && head[0] == "Udp:" && len(vals) == len(head) {
+			if j := slices.Index(head, "InDatagrams"); j > 0 {
+				in[0] = num(vals[j])
+			}
+			break
+		}
+	}
+	for _, line := range strings.Split(readFile("/proc/net/snmp6"), "\n") {
+		if f := strings.Fields(line); len(f) == 2 && f[0] == "Udp6InDatagrams" {
+			in[1] = num(f[1])
+		}
+	}
+	return in
 }
 
 // cpuTicks returns busy and total jiffies across all CPUs.
