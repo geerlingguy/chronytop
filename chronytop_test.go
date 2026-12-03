@@ -203,3 +203,18 @@ func TestClientsEvery(t *testing.T) {
 		}
 	}
 }
+
+func TestUDPSplit(t *testing.T) {
+	for want, r := range map[string][]float64{
+		"-":                            nil,
+		"IPv4 640/s  IPv6 -":           {640, -1},
+		"IPv4 640/s  IPv6 160/s (20%)": {640, 160},
+	} {
+		if got := udpSplit(r); got != want {
+			t.Errorf("udpSplit(%v) = %q, want %q", r, got, want)
+		}
+	}
+	if in := udpIn(); len(in) != 2 || in[0] < 0 {
+		t.Errorf("udpIn() = %v", in)
+	}
+}

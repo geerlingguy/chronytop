@@ -10,6 +10,8 @@ It graphs NTP requests per second, and shows server counters, the clients chrony
 
 If the server handles NTS, the requests graph shows the NTS share of each bar in cyan, with the NTS rate in its title, and the server panel adds NTS and NTS-KE counters. These only appear once chronyd has served NTS. chrony counts NTS requests together with symmetric-key ones as "authenticated", so any symmetric-key clients are included.
 
+The net panel's "UDP in" line splits incoming UDP by IPv4 and IPv6, from the kernel's counters. chrony doesn't count requests by IP version, so this includes all UDP on the machine (DNS, WireGuard, etc.), which is close to the NTP split on a dedicated NTP server.
+
 Panels resize with the terminal, and can be shown or hidden.
 
 ## Requirements
