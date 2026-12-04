@@ -277,4 +277,8 @@ func TestFlushDiff(t *testing.T) {
 		t.Errorf("changed frame wrote %d bytes (full frame %d)", n, full)
 	}
 	frame(30, 8, "resized", plain)
+	scr.Invalidate()
+	if n := frame(30, 8, "resized", plain); n == 0 {
+		t.Error("Invalidate didn't force a full redraw")
+	}
 }

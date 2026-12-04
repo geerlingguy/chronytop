@@ -54,6 +54,7 @@ sudo chronytop
 | `1`-`7` | Show/hide a panel |
 | `+` / `-` | Slower / faster sampling |
 | `?` / `h` | Show/hide help |
+| `Ctrl-L` | Redraw the screen |
 | `Esc` | Close help, or quit |
 | `q` | Quit |
 

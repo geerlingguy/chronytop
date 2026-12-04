@@ -151,6 +151,9 @@ func (s *Screen) Graph(y, x, h, w int, data, part []float64, st, partSt Style) {
 	s.Put(y+h-1, x, "0", dim, -1)
 }
 
+// Invalidate makes the next Flush redraw every cell.
+func (s *Screen) Invalidate() { s.prev = nil }
+
 // Flush writes the cells that changed since the last Flush, or all of them after a resize.
 func (s *Screen) Flush(out io.Writer) error {
 	full := s.prevW != s.W || len(s.prev) != len(s.cells)
