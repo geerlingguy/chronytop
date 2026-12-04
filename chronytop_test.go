@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestFormat(t *testing.T) {
@@ -201,5 +204,81 @@ func TestClientsEvery(t *testing.T) {
 		if got := clientsEvery(took); got != want {
 			t.Errorf("clientsEvery(%v) = %v, want %v", took, got, want)
 		}
+	}
+}
+
+// fakeTerm applies cursor moves, SGR and text, enough to check what Flush draws.
+type fakeTerm struct {
+	w     int
+	cells []cell
+	pos   int
+	st    Style
+}
+
+func (t *fakeTerm) write(s string) {
+	for len(s) > 0 {
+		if strings.HasPrefix(s, "\x1b[") {
+			end := strings.IndexAny(s, "Hm")
+			args, cmd := s[2:end], s[end]
+			s = s[end+1:]
+			if cmd == 'H' {
+				var y, x int
+				fmt.Sscanf(args, "%d;%d", &y, &x)
+				t.pos = (y-1)*t.w + x - 1
+				continue
+			}
+			t.st = Style{}
+			for _, a := range strings.Split(args, ";") {
+				switch n, _ := strconv.Atoi(a); {
+				case n == 1:
+					t.st.Bold = true
+				case n == 2:
+					t.st.Dim = true
+				case n >= 30 && n < 40:
+					t.st.FG = uint8(n)
+				case n >= 40 && n < 50:
+					t.st.BG = uint8(n)
+				}
+			}
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s)
+		s = s[size:]
+		t.cells[t.pos] = cell{r, t.st}
+		t.pos++
+	}
+}
+
+func TestFlushDiff(t *testing.T) {
+	var scr Screen
+	term := &fakeTerm{}
+	frame := func(w, h int, text string, st Style) int {
+		scr.Reset(w, h)
+		scr.Put(1, 2, text, st, -1)
+		scr.Put(h-1, 0, "footer", dim, -1)
+		var b strings.Builder
+		if err := scr.Flush(&b); err != nil {
+			t.Fatal(err)
+		}
+		if term.w != w || len(term.cells) != w*h {
+			term.w, term.cells = w, make([]cell, w*h)
+		}
+		term.write(b.String())
+		if !slices.Equal(term.cells, scr.cells) {
+			t.Fatalf("terminal doesn't match frame %q", text)
+		}
+		return b.Len()
+	}
+	full := frame(40, 10, "hello", green)
+	if n := frame(40, 10, "hello", green); n != 0 {
+		t.Errorf("unchanged frame wrote %d bytes", n)
+	}
+	if n := frame(40, 10, "help!", red); n == 0 || n >= full {
+		t.Errorf("changed frame wrote %d bytes (full frame %d)", n, full)
+	}
+	frame(30, 8, "resized", plain)
+	scr.Invalidate()
+	if n := frame(30, 8, "resized", plain); n == 0 {
+		t.Error("Invalidate didn't force a full redraw")
 	}
 }

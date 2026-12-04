@@ -246,6 +246,8 @@ func (a *App) handleKey(k byte) bool {
 		a.interval = min(maxInterval, a.interval*2)
 	case '-':
 		a.interval = max(minInterval, a.interval/2)
+	case 12: // Ctrl-L
+		a.scr.Invalidate()
 	default:
 		if _, ok := a.visible[string(k)]; ok && a.panelAvailable(string(k)) {
 			a.visible[string(k)] = !a.visible[string(k)]

@@ -198,6 +198,7 @@ func (a *App) drawHelp(w, h int) {
 	for _, kv := range [][2]string{
 		{"+ / -", "Slower / faster sampling"},
 		{"? / h", "Show/hide this help"},
+		{"Ctrl-L", "Redraw the screen"},
 		{"Esc", "Close help"},
 		{"q", "Quit"},
 	} {

@@ -55,6 +55,8 @@ type cell struct {
 type Screen struct {
 	W, H  int
 	cells []cell
+	prev  []cell // last frame flushed, to send only what changed
+	prevW int
 }
 
 func (s *Screen) Reset(w, h int) {
@@ -149,18 +151,35 @@ func (s *Screen) Graph(y, x, h, w int, data, part []float64, st, partSt Style) {
 	s.Put(y+h-1, x, "0", dim, -1)
 }
 
+// Invalidate makes the next Flush redraw every cell.
+func (s *Screen) Invalidate() { s.prev = nil }
+
+// Flush writes the cells that changed since the last Flush, or all of them after a resize.
 func (s *Screen) Flush(out io.Writer) error {
+	full := s.prevW != s.W || len(s.prev) != len(s.cells)
 	var b strings.Builder
-	cur := Style{FG: 255}
+	cur, styled := Style{}, false
 	for y := 0; y < s.H; y++ {
-		fmt.Fprintf(&b, "\x1b[%d;1H", y+1)
-		for _, c := range s.cells[y*s.W : (y+1)*s.W] {
-			if c.st != cur {
+		next := -1 // column the cursor is at, if known
+		for x := 0; x < s.W; x++ {
+			c := s.cells[y*s.W+x]
+			if !full && c == s.prev[y*s.W+x] {
+				continue
+			}
+			if x != next {
+				fmt.Fprintf(&b, "\x1b[%d;%dH", y+1, x+1)
+			}
+			if !styled || c.st != cur {
 				b.WriteString(c.st.sgr())
-				cur = c.st
+				cur, styled = c.st, true
 			}
 			b.WriteRune(c.r)
+			next = x + 1
 		}
+	}
+	s.prev, s.prevW = append(s.prev[:0], s.cells...), s.W
+	if b.Len() == 0 {
+		return nil
 	}
 	b.WriteString("\x1b[0m")
 	_, err := io.WriteString(out, b.String())
